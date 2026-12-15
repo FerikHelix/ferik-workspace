@@ -43,8 +43,9 @@ Push to `main`. The workflow in `.github/workflows/deploy.yml` installs dependen
 
 ## Design tokens and visual pass
 
-Design tokens live in `src/styles/tokens.css` (warm paper light palette, dark token values, and
-per-space accents). The final visual/token audit is recorded in `docs/visual-pass.md`.
+Design tokens live in `src/styles/tokens.css` (clean neutral white light palette, true dark palette,
+and per-space accents). Users can switch between System, Light, and Dark themes from the top bar or
+app menu. The final visual/token audit is recorded in `docs/visual-pass.md`.
 
 ## Known limitations
 
@@ -52,3 +53,41 @@ per-space accents). The final visual/token audit is recorded in `docs/visual-pas
 - No image uploads in the editor; pasted or dropped images are ignored with a notice.
 - Routing is hash-based (`#/s/<spaceId>/<tool>`) so the app works on static hosting without rewrites. URLs are not server-indexable.
 - No accounts, sync, or collaboration.
+
+## OpenSpec lightweight template
+
+This repository also ships a thin orchestration layer on top of the original
+OpenSpec `spec-driven` workflow. It adds rules, not artifacts: the proposal,
+delta specs, optional design, and tasks stay exactly as OpenSpec defines them.
+
+| | Original OpenSpec | This template |
+| --- | --- | --- |
+| Source of truth | `openspec/` schema and artifacts | Same |
+| Artifacts | proposal, specs, design, tasks | Same |
+| Project rules | Optional `config.yaml` | Required context placeholder + per-artifact rules |
+| Orchestration | Agent-dependent | Explicit roles, waves, and handoff format in `AGENTS.md` |
+| Approval | Recommended | Hard gate after `propose` |
+| Verification | Optional | Mandatory before `archive`; separate verifier on M/L |
+| Cost | Baseline | Small; no new skills, schema, or dependencies |
+
+### Use it in a project
+
+1. Copy these three files into the target project:
+   - `openspec/config.yaml`
+   - `AGENTS.md`
+   - `.opencode/agents/verifier.md`
+2. Fill in the `context` block in `openspec/config.yaml` with the project's
+   tech stack, conventions, and test commands. Do not leave the placeholder.
+3. Run the workflow: `explore` (optional) -> `propose` -> **user approval** ->
+   `apply` -> `verify` -> `archive`.
+
+This `README.md` is documentation for the template, not one of the three files
+to copy.
+
+### Risk tiers
+
+Every change is assigned a tier in its proposal, so process weight matches
+risk. **S (small)** changes use only a proposal and tasks, skip design, and run
+in one agent. **M (medium)** changes use the full workflow and a separate
+verifier at the end. **L (large or risky)** changes also require an ADR and
+review by another model or agent. When in doubt, choose the higher tier.

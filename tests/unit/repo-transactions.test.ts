@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkspaceDB } from '@/app/db/db';
 import { Repositories } from '@/app/db/repositories';
 
@@ -18,6 +18,21 @@ afterEach(async () => {
 });
 
 describe('single-transaction repository updates', () => {
+  it('rolls back space and preset seeding when a seed write fails', async () => {
+    const addSpy = vi
+      .spyOn(database.docs, 'bulkAdd')
+      .mockRejectedValueOnce(new Error('seed failed'));
+    await expect(
+      repo.createSpace({ name: 'Broken', preset: 'project-tracker' }),
+    ).rejects.toThrow(/seed failed/i);
+    addSpy.mockRestore();
+    expect(await repo.listSpaces()).toEqual([]);
+    expect(await database.boards.count()).toBe(0);
+    expect(await database.columns.count()).toBe(0);
+    expect(await database.docs.count()).toBe(0);
+    expect(await database.timerCfg.count()).toBe(0);
+  });
+
   it('leaves card and column untouched when a cross-column move targets a missing column', async () => {
     const space = await repo.createSpace({ name: 'S' });
     const board = await repo.createBoard(space.id, { name: 'B' });

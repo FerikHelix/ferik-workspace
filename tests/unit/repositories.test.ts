@@ -32,6 +32,88 @@ describe('space repositories', () => {
     expect(await repo.listSpaces()).toHaveLength(1);
   });
 
+  it('creates preset-backed spaces with exact seeded content and isolation', async () => {
+    const existing = await repo.createSpace({ name: 'Existing' });
+    const existingBoard = await repo.createBoard(existing.id, { name: 'Existing board' });
+
+    const blank = await repo.createSpace({ name: 'Blank', preset: 'blank' });
+    expect(await repo.listBoards(blank.id)).toEqual([]);
+    expect(await repo.listDocs(blank.id)).toEqual([]);
+    expect(await repo.getTimerCfg(blank.id)).toMatchObject({
+      focusMin: 25,
+      shortBreakMin: 5,
+      longBreakMin: 15,
+      roundsBeforeLong: 4,
+    });
+
+    const todo = await repo.createSpace({ name: 'Tasks', preset: 'todo' });
+    const todoBoards = await repo.listBoards(todo.id);
+    expect(todoBoards.map((board) => board.name)).toEqual(['Todo']);
+    expect((await repo.listColumns(todoBoards[0].id)).map((column) => column.title)).toEqual([
+      'Todo',
+      'In progress',
+      'Done',
+    ]);
+    expect(await repo.listDocs(todo.id)).toEqual([]);
+
+    const project = await repo.createSpace({ name: 'Project', preset: 'project-tracker' });
+    const projectBoards = await repo.listBoards(project.id);
+    expect(projectBoards.map((board) => board.name)).toEqual(['Roadmap']);
+    expect((await repo.listColumns(projectBoards[0].id)).map((column) => column.title)).toEqual([
+      'Backlog',
+      'Next',
+      'In progress',
+      'Done',
+    ]);
+    const projectDocs = await repo.listDocs(project.id);
+    expect(projectDocs.map((doc) => [doc.collection, doc.title])).toEqual([
+      ['page', 'Project brief'],
+      ['note', 'Meeting notes'],
+    ]);
+    expect(projectDocs.every((doc) => doc.parentId === null && doc.bodyMd.trim().length > 0)).toBe(
+      true,
+    );
+
+    const planner = await repo.createSpace({ name: 'Planner', preset: 'personal-planner' });
+    const plannerBoards = await repo.listBoards(planner.id);
+    expect(plannerBoards.map((board) => board.name)).toEqual(['This week']);
+    expect((await repo.listColumns(plannerBoards[0].id)).map((column) => column.title)).toEqual([
+      'To do',
+      'Doing',
+      'Done',
+    ]);
+    expect((await repo.listDocs(planner.id)).map((doc) => [doc.collection, doc.title])).toEqual([
+      ['page', 'Weekly review'],
+      ['note', 'Inbox'],
+    ]);
+
+    const study = await repo.createSpace({ name: 'Study', preset: 'study' });
+    const studyBoards = await repo.listBoards(study.id);
+    expect(studyBoards.map((board) => board.name)).toEqual(['Study plan']);
+    expect((await repo.listColumns(studyBoards[0].id)).map((column) => column.title)).toEqual([
+      'To study',
+      'Studying',
+      'Reviewed',
+    ]);
+    expect((await repo.listDocs(study.id)).map((doc) => [doc.collection, doc.title])).toEqual([
+      ['page', 'Lecture notes'],
+    ]);
+    expect(await repo.getTimerCfg(study.id)).toMatchObject({
+      focusMin: 50,
+      shortBreakMin: 10,
+      longBreakMin: 20,
+      roundsBeforeLong: 3,
+    });
+
+    // Seeded data stays inside each space and leaves existing spaces untouched.
+    expect((await repo.listBoards(existing.id)).map((board) => board.id)).toEqual([existingBoard.id]);
+    expect((await repo.listDocs(existing.id))).toEqual([]);
+    expect(await repo.listSpaces()).toHaveLength(6);
+    await expect(
+      repo.createSpace({ name: 'Bad', preset: 'nope' as never }),
+    ).rejects.toThrow(/unknown space preset/i);
+  });
+
   it('cascades space deletion and blocks deleting the last space', async () => {
     const first = await repo.createSpace({ name: 'One' });
     await expect(repo.deleteSpace(first.id)).rejects.toThrow(/at least one space/i);

@@ -180,7 +180,8 @@ export default function PagesTab() {
         <nav aria-label="Page tree" className="min-h-0 flex-1 overflow-auto p-2">
           {tree.length === 0 ? (
             <p className="px-2 py-3 text-xs text-muted-foreground">
-              No pages yet. Create a page to start writing.
+              No pages yet. Pages are for longer docs you can nest and organize — create one to
+              start writing.
             </p>
           ) : (
             <ul className="m-0 list-none space-y-0.5 p-0" data-testid="page-tree">
@@ -228,8 +229,8 @@ export default function PagesTab() {
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
             <p className="font-serif text-lg">No page selected</p>
-            <p className="text-sm text-muted-foreground">
-              Create a page to start capturing notes and docs.
+            <p className="max-w-sm text-sm text-muted-foreground">
+              Pick a page from the tree or create a new one to start writing longer docs and notes.
             </p>
             <Button type="button" onClick={() => void createPage(null)}>
               <FilePlus2 className="size-4" /> New page

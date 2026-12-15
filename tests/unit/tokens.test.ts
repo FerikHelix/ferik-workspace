@@ -6,9 +6,13 @@ const tokens = readFileSync(path.resolve(process.cwd(), 'src/styles/tokens.css')
 const globals = readFileSync(path.resolve(process.cwd(), 'src/styles/globals.css'), 'utf8');
 
 describe('design tokens', () => {
-  it('defines warm paper light tokens and dark theme token overrides', () => {
+  it('defines clean neutral white light tokens and dark theme token overrides', () => {
     const [light, dark] = tokens.split('.dark {');
     expect(light).toContain(':root {');
+    expect(light).toMatch(/--background:\s*#ffffff;/);
+    expect(light).toMatch(/--card:\s*#ffffff;/);
+    expect(light).toMatch(/--foreground:\s*#111111;/);
+    expect(light).toMatch(/color-scheme:\s*light;/);
     for (const variable of [
       '--background',
       '--foreground',
@@ -33,7 +37,18 @@ describe('design tokens', () => {
       expect(light, variable).toContain(`${variable}:`);
     }
     expect(dark).toBeDefined();
-    for (const variable of ['--background', '--foreground', '--card', '--border', '--space-accent', '--space-accent-soft']) {
+    expect(dark).toMatch(/color-scheme:\s*dark;/);
+    expect(dark).toMatch(/--background:\s*#0a0a0a;/);
+    expect(dark).toMatch(/--card:\s*#171717;/);
+    expect(dark).toMatch(/--foreground:\s*#fafafa;/);
+    for (const variable of [
+      '--background',
+      '--foreground',
+      '--card',
+      '--border',
+      '--space-accent',
+      '--space-accent-soft',
+    ]) {
       expect(dark).toContain(`${variable}:`);
     }
   });

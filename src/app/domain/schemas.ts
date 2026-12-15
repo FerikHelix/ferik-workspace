@@ -152,5 +152,6 @@ export const LAST_TOOL_KEY = 'lastToolBySpace';
 export const LAST_BOARD_KEY = 'lastBoardBySpace';
 export const LAST_PAGE_KEY = 'lastPageBySpace';
 export const PERSISTENCE_REQUESTED_KEY = 'persistenceRequested';
+export const ORIENTATION_HINT_DISMISSED_KEY = 'orientationHintDismissed';
 export const SCHEMA_VERSION = 1;
 export const APP_SLUG = 'ferik-workspace';

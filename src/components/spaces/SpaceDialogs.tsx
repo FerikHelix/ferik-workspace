@@ -16,6 +16,7 @@ import { useUiStore } from '@/app/stores/ui';
 import { appRepo, useWorkspaceStore } from '@/app/stores';
 import { exportWorkspaceAction } from '@/app/io/actions';
 import { ACCENTS, type Accent } from '@/app/domain/schemas';
+import { SPACE_PRESETS, type SpacePresetId } from '@/app/domain/presets';
 import type { SpaceCounts } from '@/app/db/repositories';
 import { cn } from '@/lib/utils';
 
@@ -27,6 +28,7 @@ function SpaceFormDialog() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [accent, setAccent] = useState<Accent>('clay');
+  const [preset, setPreset] = useState<SpacePresetId>('blank');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -40,6 +42,7 @@ function SpaceFormDialog() {
       setName('');
       setDescription('');
       setAccent('clay');
+      setPreset('blank');
     }
     setError('');
     setSaving(false);
@@ -55,7 +58,7 @@ function SpaceFormDialog() {
       if (dialog?.mode === 'edit') {
         await updateSpace(dialog.space.id, { name, description, accent });
       } else {
-        await createSpace({ name, description, accent });
+        await createSpace({ name, description, accent, preset });
       }
       close();
     } catch (err) {
@@ -71,7 +74,9 @@ function SpaceFormDialog() {
         <DialogHeader>
           <DialogTitle>{dialog?.mode === 'edit' ? 'Edit space' : 'New space'}</DialogTitle>
           <DialogDescription>
-            Spaces are project containers with their own boards, pages, notes, and timer.
+            A space is a separate project container. Each space keeps its own boards, pages,
+            notes, and timer, and the Tools list below Spaces always shows the active space&apos;s
+            tools.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -125,6 +130,53 @@ function SpaceFormDialog() {
               ))}
             </div>
           </div>
+          {dialog?.mode !== 'edit' && (
+            <fieldset className="grid gap-1.5 border-0 p-0">
+              <legend className="mb-1 text-sm font-medium">Start from</legend>
+              <div className="grid max-h-64 gap-1.5 overflow-auto pr-0.5" data-testid="preset-list">
+                {SPACE_PRESETS.map((entry) => {
+                  const selected = preset === entry.id;
+                  return (
+                    <label
+                      key={entry.id}
+                      className={cn(
+                        'flex cursor-pointer items-start gap-2 rounded-md border px-2.5 py-2 transition-colors duration-150',
+                        selected
+                          ? 'border-foreground bg-secondary'
+                          : 'border-border hover:bg-accent',
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="space-preset"
+                        value={entry.id}
+                        checked={selected}
+                        onChange={() => setPreset(entry.id)}
+                        data-testid={`preset-${entry.id}`}
+                        className="mt-0.5"
+                      />
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1.5 text-sm font-medium">
+                          {entry.name}
+                          {entry.id === 'blank' && (
+                            <span className="font-mono text-[10px] text-muted-foreground">
+                              DEFAULT
+                            </span>
+                          )}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                          {entry.description}
+                        </span>
+                        <span className="mt-1 block text-[11px] text-muted-foreground">
+                          {entry.preview.join(' · ')}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
           {error && (
             <p role="alert" data-testid="space-form-error" className="text-xs text-destructive">
               {error}

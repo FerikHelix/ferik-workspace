@@ -13,6 +13,7 @@ import {
   type TimerLog,
   type TimerRun,
 } from '@/app/domain/schemas';
+import { getSpacePreset, isSpacePresetId, type SpacePresetId } from '@/app/domain/presets';
 import { deriveTitle } from '@/app/domain/text';
 import {
   lastKey,
@@ -71,8 +72,12 @@ export class Repositories {
     name: string;
     description?: string;
     accent?: Accent;
+    preset?: SpacePresetId;
   }): Promise<Space> {
     const name = requireName(input.name);
+    const presetId = input.preset ?? 'blank';
+    if (!isSpacePresetId(presetId)) throw new RepositoryError('Unknown space preset');
+    const preset = getSpacePreset(presetId);
     const now = Date.now();
     const space: Space = {
       id: input.id ?? crypto.randomUUID(),
@@ -82,10 +87,65 @@ export class Repositories {
       createdAt: now,
       updatedAt: now,
     };
-    const cfg: SpaceTimerCfg = { spaceId: space.id, ...DEFAULT_TIMER_CFG };
-    await this.database.transaction('rw', [this.database.spaces, this.database.timerCfg], async () => {
-      await this.database.spaces.add(space);
-      await this.database.timerCfg.put(cfg);
+    const cfg: SpaceTimerCfg = spaceTimerCfgSchema.parse({
+      spaceId: space.id,
+      ...DEFAULT_TIMER_CFG,
+      ...preset.timer,
+    });
+
+    const boards: Board[] = [];
+    const columns: Column[] = [];
+    const boardKeys = rebalanceKeys(preset.boards.length);
+    for (let boardIndex = 0; boardIndex < preset.boards.length; boardIndex++) {
+      const boardDef = preset.boards[boardIndex];
+      const board: Board = {
+        id: crypto.randomUUID(),
+        spaceId: space.id,
+        name: boardDef.name,
+        color: boardDef.color,
+        order: boardKeys[boardIndex],
+        createdAt: now,
+        updatedAt: now,
+      };
+      boards.push(board);
+      const columnKeys = rebalanceKeys(boardDef.columns.length);
+      for (let columnIndex = 0; columnIndex < boardDef.columns.length; columnIndex++) {
+        columns.push({
+          id: crypto.randomUUID(),
+          boardId: board.id,
+          title: boardDef.columns[columnIndex],
+          order: columnKeys[columnIndex],
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+    }
+
+    const docs: Doc[] = [];
+    for (const docDef of preset.docs) {
+      const order = lastKey(docs.at(-1)?.order);
+      docs.push({
+        id: crypto.randomUUID(),
+        spaceId: space.id,
+        collection: docDef.collection,
+        parentId: null,
+        title: docDef.title,
+        bodyMd: docDef.bodyMd,
+        tags: [...docDef.tags],
+        pinned: docDef.pinned,
+        order,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+
+    const db = this.database;
+    await db.transaction('rw', [db.spaces, db.timerCfg, db.boards, db.columns, db.docs], async () => {
+      await db.spaces.add(space);
+      await db.timerCfg.put(cfg);
+      if (boards.length > 0) await db.boards.bulkAdd(boards);
+      if (columns.length > 0) await db.columns.bulkAdd(columns);
+      if (docs.length > 0) await db.docs.bulkAdd(docs);
     });
     return space;
   }

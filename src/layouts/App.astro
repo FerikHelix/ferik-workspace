@@ -20,8 +20,27 @@ const favicon = withBase(import.meta.env.BASE_URL, 'favicon.svg');
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#f7f5f0" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      (function () {
+        try {
+          var key = 'ferik-workspace-theme';
+          var pref = localStorage.getItem(key);
+          if (pref !== 'light' && pref !== 'dark' && pref !== 'system') pref = 'system';
+          var dark =
+            pref === 'dark' ||
+            (pref === 'system' &&
+              typeof window.matchMedia === 'function' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', dark);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', dark ? '#0a0a0a' : '#ffffff');
+        } catch (error) {
+          // Theme initialization must never block the app shell.
+        }
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href={favicon} />
     <title>{title}</title>
   </head>

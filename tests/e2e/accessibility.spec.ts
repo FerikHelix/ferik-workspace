@@ -9,7 +9,23 @@ import {
   openTool,
 } from './helpers';
 
-test('axe accessibility checks on main views report no critical violations', async ({ page }) => {
+async function expectNoCriticalOrSerious(
+  page: import('@playwright/test').Page,
+  label: string,
+): Promise<void> {
+  const results = await new AxeBuilder({ page }).analyze();
+  const blocking = results.violations.filter(
+    (violation) => violation.impact === 'critical' || violation.impact === 'serious',
+  );
+  expect(
+    blocking,
+    `${label}: ${blocking.map((violation) => `${violation.id} (${violation.nodes.length})`).join(', ')}`,
+  ).toEqual([]);
+}
+
+test('axe accessibility checks on main views and dialogs pass in light and dark themes', async ({
+  page,
+}) => {
   await gotoApp(page);
   await openTool(page, 'board');
   await createBoard(page, 'A11y Board');
@@ -26,28 +42,35 @@ test('axe accessibility checks on main views report no critical violations', asy
   await expect(page.getByTestId('doc-save-status')).toContainText('Saved');
 
   const views: Array<'board' | 'pages' | 'notes' | 'timer'> = ['board', 'pages', 'notes', 'timer'];
-  for (const view of views) {
-    await openTool(page, view);
-    await page.waitForTimeout(150);
-    const results = await new AxeBuilder({ page }).analyze();
-    const critical = results.violations.filter((violation) => violation.impact === 'critical');
-    expect(
-      critical,
-      `${view}: ${critical.map((violation) => `${violation.id} (${violation.nodes.length})`).join(', ')}`,
-    ).toEqual([]);
-  }
 
-  // Dialogs are labelled for assistive tech.
-  await openTool(page, 'board');
-  await page.getByTestId('new-board').click();
-  const dialog = page.getByRole('dialog', { name: 'New board' });
-  await expect(dialog).toBeVisible();
-  const dialogResults = await new AxeBuilder({ page }).analyze();
-  expect(dialogResults.violations.filter((violation) => violation.impact === 'critical')).toEqual(
-    [],
-  );
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
+  for (const theme of ['light', 'dark'] as const) {
+    if (theme === 'dark') {
+      await page.getByTestId('app-menu').click();
+      await page.getByTestId('theme-option-dark').click();
+      await expect(page.locator('html')).toHaveClass(/dark/);
+    }
+    for (const view of views) {
+      await openTool(page, view);
+      await page.waitForTimeout(150);
+      await expectNoCriticalOrSerious(page, `${theme} ${view}`);
+    }
+
+    // Dialogs are labelled and legible in both themes.
+    await openTool(page, 'board');
+    await page.getByTestId('new-board').click();
+    const dialog = page.getByRole('dialog', { name: 'New board' });
+    await expect(dialog).toBeVisible();
+    await expectNoCriticalOrSerious(page, `${theme} new-board dialog`);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+
+    await page.getByTestId('sidebar-new-space').click();
+    const spaceDialog = page.getByRole('dialog', { name: 'New space' });
+    await expect(spaceDialog).toBeVisible();
+    await expectNoCriticalOrSerious(page, `${theme} new-space dialog`);
+    await spaceDialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(spaceDialog).toBeHidden();
+  }
 });
 
 test('keyboard-only navigation reaches tools, palette, and dialogs with focus states', async ({

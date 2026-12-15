@@ -1,8 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useWorkspaceStore } from '@/app/stores';
+import { useUiStore } from '@/app/stores/ui';
+import {
+  applyTheme,
+  initializeTheme,
+  resolveTheme,
+  subscribeToSystemTheme,
+  systemPrefersDark,
+} from '@/app/theme';
 import { parseHash, routeForState, serializeRoute } from '@/app/router';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from '@/components/shell/TopBar';
+import FirstRunHint from '@/components/shell/FirstRunHint';
 import BackupReminder from '@/components/shell/BackupReminder';
 import ToastViewport from '@/components/shell/ToastViewport';
 import CommandPalette from '@/components/shell/CommandPalette';
@@ -26,9 +35,26 @@ export default function App() {
   const activePageId = useWorkspaceStore((state) => state.activePageId);
   const timerRun = useWorkspaceStore((state) => state.timerRun);
   const reconcileTimer = useWorkspaceStore((state) => state.reconcileTimer);
+  const themePreference = useUiStore((state) => state.themePreference);
   const [routeReady, setRouteReady] = useState(false);
 
   const activeSpace = spaces.find((space) => space.id === activeSpaceId);
+
+  useEffect(() => {
+    const { preference } = initializeTheme();
+    if (useUiStore.getState().themePreference !== preference) {
+      useUiStore.setState({ themePreference: preference });
+    }
+    return subscribeToSystemTheme((prefersDark) => {
+      if (useUiStore.getState().themePreference === 'system') {
+        applyTheme(resolveTheme('system', prefersDark));
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    applyTheme(resolveTheme(themePreference, systemPrefersDark()));
+  }, [themePreference]);
 
   useEffect(() => {
     let mounted = true;
@@ -119,6 +145,7 @@ export default function App() {
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
+        <FirstRunHint />
         <BackupReminder />
         <TimerNotice />
         <main

@@ -87,6 +87,12 @@ export default function Sidebar() {
                 <Plus className="size-3.5" />
               </button>
             </div>
+            <p
+              className="px-1 pb-1 text-[11px] leading-snug text-muted-foreground"
+              data-testid="spaces-helper"
+            >
+              Separate projects — each keeps its own board, pages, notes, and timer.
+            </p>
             <ul className="m-0 mt-1 list-none space-y-0.5 p-0">
               {spaces.map((space) => {
                 const active = space.id === activeSpaceId;
@@ -135,11 +141,22 @@ export default function Sidebar() {
                 );
               })}
             </ul>
+            {activeSpace?.description.trim() && (
+              <p
+                data-testid="active-space-description"
+                className="mt-2 rounded-md border border-border bg-card px-2 py-1.5 text-xs leading-snug text-muted-foreground"
+              >
+                {activeSpace.description}
+              </p>
+            )}
           </section>
 
           <nav className="p-2" aria-label="Tools">
-            <h2 className="px-1 py-1 font-mono text-[11px] tracking-wide text-muted-foreground uppercase">
-              Tools
+            <h2
+              data-testid="tools-heading"
+              className="truncate px-1 py-1 font-mono text-[11px] tracking-wide text-muted-foreground uppercase"
+            >
+              Tools in {activeSpace?.name ?? 'space'}
             </h2>
             <ul className="m-0 mt-1 list-none space-y-0.5 p-0">
               {TOOL_TABS.map(({ tool, label, icon: Icon, shortcut }) => {

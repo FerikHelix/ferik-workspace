@@ -4,6 +4,7 @@ import {
   createColumn,
   createCard,
   createNoteWithBody,
+  createSpace,
   gotoApp,
   openTool,
 } from './helpers';
@@ -196,6 +197,141 @@ test('spaces can be created, edited with validation, switched with accent wiring
   await expect(page.getByTestId('last-space-warning')).toBeVisible();
   await expect(page.getByTestId('confirm-delete-space')).toBeDisabled();
   await page.getByRole('button', { name: 'Cancel' }).click();
+});
+
+test('space presets preview included content and seed the new space', async ({ page }) => {
+  await gotoApp(page);
+  await page.getByTestId('sidebar-new-space').click();
+  const dialog = page.getByTestId('space-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText(/separate project container/i);
+  await expect(dialog.locator('input[name="space-preset"]')).toHaveCount(5);
+  await expect(page.getByTestId('preset-blank')).toBeChecked();
+  const presetList = page.getByTestId('preset-list');
+  await expect(presetList).toContainText('Board "Todo"');
+  await expect(presetList).toContainText('Board "Roadmap"');
+  await expect(presetList).toContainText('Page "Weekly review"');
+  await expect(presetList).toContainText('Timer: 50 min focus');
+
+  await page.getByTestId('space-name-input').fill('My Tasks');
+  await page.getByTestId('preset-todo').check();
+  await page.getByTestId('space-save').click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId('active-space-name')).toHaveText('My Tasks');
+  await expect(page.locator('[data-testid^="board-tab-"]')).toContainText('Todo');
+  await expect(page.locator('[data-testid^="column-title-"]')).toHaveText([
+    'Todo',
+    'In progress',
+    'Done',
+  ]);
+
+  // Study preset seeds its board, page, and longer timer settings.
+  await page.getByTestId('sidebar-new-space').click();
+  await page.getByTestId('space-name-input').fill('Study');
+  await page.getByTestId('preset-study').check();
+  await page.getByTestId('space-save').click();
+  await expect(page.getByTestId('active-space-name')).toHaveText('Study');
+  await expect(page.locator('[data-testid^="column-title-"]')).toHaveText([
+    'To study',
+    'Studying',
+    'Reviewed',
+  ]);
+  await openTool(page, 'pages');
+  await expect(page.getByTestId('page-tree')).toContainText('Lecture notes');
+  await openTool(page, 'timer');
+  await expect(page.getByTestId('focus-min')).toHaveValue('50');
+  await expect(page.getByTestId('short-break-min')).toHaveValue('10');
+  await expect(page.getByTestId('long-break-min')).toHaveValue('20');
+  await expect(page.getByTestId('rounds-before-long')).toHaveValue('3');
+
+  // Edit dialog explains spaces but does not show the preset picker.
+  await page.getByTestId('app-menu').click();
+  await page.getByTestId('menu-edit-space').click();
+  await expect(page.getByTestId('space-dialog')).toBeVisible();
+  await expect(page.getByTestId('preset-list')).toHaveCount(0);
+  await expect(page.getByTestId('space-dialog')).toContainText(/separate project container/i);
+  await page.getByTestId('space-dialog').getByRole('button', { name: 'Cancel' }).click();
+});
+
+test('theme toggle supports light, dark, and system with persistence and pre-paint apply', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await gotoApp(page);
+  const html = page.locator('html');
+  const meta = page.locator('meta[name="theme-color"]');
+  await expect(html).not.toHaveClass(/dark/);
+  await expect(meta).toHaveAttribute('content', '#ffffff');
+
+  await page.getByTestId('theme-toggle').click();
+  await expect(html).toHaveClass(/dark/);
+  await expect(meta).toHaveAttribute('content', '#0a0a0a');
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('ferik-workspace-theme')))
+    .toBe('dark');
+
+  // Block app scripts on reload: the inline head script should still apply dark before paint.
+  await page.route('**/*.js', (route) => route.abort());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(html).toHaveClass(/dark/);
+  await expect(meta).toHaveAttribute('content', '#0a0a0a');
+  await page.unroute('**/*.js');
+  await page.reload();
+  await expect(page.getByTestId('app-root')).toBeVisible();
+  await expect(html).toHaveClass(/dark/);
+  await expect(page.getByTestId('theme-toggle')).toHaveAttribute('aria-label', /Theme: dark/i);
+
+  // Menu can switch back to light.
+  await page.getByTestId('app-menu').click();
+  await page.getByTestId('theme-option-light').click();
+  await expect(html).not.toHaveClass(/dark/);
+  await expect(meta).toHaveAttribute('content', '#ffffff');
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('ferik-workspace-theme')))
+    .toBe('light');
+
+  // System follows emulated OS preference and reacts to changes while open.
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.getByTestId('app-menu').click();
+  await page.getByTestId('theme-option-system').click();
+  await expect(html).toHaveClass(/dark/);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(html).not.toHaveClass(/dark/);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(html).toHaveClass(/dark/);
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('ferik-workspace-theme')))
+    .toBe('system');
+  await page.reload();
+  await expect(page.getByTestId('app-root')).toBeVisible();
+  await expect(html).toHaveClass(/dark/);
+});
+
+test('sidebar explains spaces and first-run hint dismissal persists', async ({ page }) => {
+  await gotoApp(page);
+  const hint = page.getByTestId('first-run-hint');
+  await expect(hint).toBeVisible();
+  await expect(hint).toContainText(/separate project/i);
+  await expect(page.getByTestId('spaces-helper')).toContainText(/Separate projects/i);
+  await expect(page.getByTestId('tools-heading')).toHaveText('Tools in Personal');
+
+  await page.getByTestId('hint-new-space').click();
+  await expect(page.getByTestId('space-dialog')).toBeVisible();
+  await expect(page.getByTestId('space-dialog')).toContainText(/separate project container/i);
+  await page.getByTestId('space-dialog').getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByTestId('space-dialog')).toBeHidden();
+
+  await page.getByTestId('dismiss-first-run-hint').click();
+  await expect(hint).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId('app-root')).toBeVisible();
+  await expect(hint).toHaveCount(0);
+
+  await createSpace(page, 'Work', 'moss', 'Day job');
+  await expect(page.getByTestId('spaces-helper')).toBeVisible();
+  await expect(page.getByTestId('tools-heading')).toHaveText('Tools in Work');
+  await expect(page.getByTestId('active-space-description')).toHaveText('Day job');
+  await expect(page.getByTestId('topbar-space-description')).toHaveText('Day job');
 });
 
 test('app menu exposes import/export actions and export downloads a parseable JSON file', async ({

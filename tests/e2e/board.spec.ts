@@ -7,6 +7,23 @@ import {
   openTool,
 } from './helpers';
 
+test('tool empty states explain their purpose and keep primary actions', async ({ page }) => {
+  await gotoApp(page);
+  await openTool(page, 'board');
+  await expect(page.getByTestId('board-empty')).toContainText(/kanban view/i);
+  await expect(page.getByTestId('create-first-board')).toBeVisible();
+
+  await openTool(page, 'pages');
+  await expect(page.getByTestId('pages-view')).toContainText(/Pages are for longer docs/i);
+  await expect(page.getByTestId('pages-view')).toContainText('No page selected');
+  await expect(page.getByTestId('new-page').first()).toBeVisible();
+
+  await openTool(page, 'notes');
+  await expect(page.getByTestId('notes-view')).toContainText(/quick captures/i);
+  await expect(page.getByTestId('notes-view')).toContainText('No note selected');
+  await expect(page.getByTestId('new-note')).toBeVisible();
+});
+
 test('boards support create, rename, recolor, reorder, delete, empty state, and last-opened restore', async ({
   page,
 }) => {

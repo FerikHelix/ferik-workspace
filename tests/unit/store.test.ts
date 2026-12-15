@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkspaceDB } from '@/app/db/db';
 import { Repositories } from '@/app/db/repositories';
 import { createWorkspaceStore, type WorkspaceStoreOptions } from '@/app/stores/workspace';
-import { BACKUP_STATE_KEY, LAST_TOOL_KEY } from '@/app/domain/schemas';
+import {
+  BACKUP_STATE_KEY,
+  LAST_TOOL_KEY,
+  ORIENTATION_HINT_DISMISSED_KEY,
+} from '@/app/domain/schemas';
 import { BACKUP_THRESHOLD } from '@/app/domain/backup';
 
 let counter = 0;
@@ -66,6 +70,29 @@ describe('workspace store hydration', () => {
     expect(personal.id).not.toBe(work.id);
   });
 
+  it('persists orientation hint dismissal and auto-dismisses when workspace has content', async () => {
+    const store = makeStore();
+    await store.getState().hydrate();
+    expect(store.getState().orientationHintDismissed).toBe(false);
+
+    await store.getState().dismissOrientationHint();
+    expect(store.getState().orientationHintDismissed).toBe(true);
+    expect(await repo.getMeta(ORIENTATION_HINT_DISMISSED_KEY)).toBe(true);
+
+    const dismissedStore = makeStore();
+    await dismissedStore.getState().hydrate();
+    expect(dismissedStore.getState().orientationHintDismissed).toBe(true);
+
+    // A workspace that already has content auto-dismisses the hint and persists it.
+    await repo.deleteMeta(ORIENTATION_HINT_DISMISSED_KEY);
+    const spaceId = store.getState().activeSpaceId!;
+    await repo.createBoard(spaceId, { name: 'Existing board' });
+    const contentStore = makeStore();
+    await contentStore.getState().hydrate();
+    expect(contentStore.getState().orientationHintDismissed).toBe(true);
+    expect(await repo.getMeta(ORIENTATION_HINT_DISMISSED_KEY)).toBe(true);
+  });
+
   it('does not seed a default space when spaces already exist', async () => {
     await repo.createSpace({ name: 'Existing' });
     const store = makeStore();
@@ -99,6 +126,45 @@ describe('workspace store actions', () => {
     const toolMap = await repo.getMeta<Record<string, string>>(LAST_TOOL_KEY);
     expect(toolMap?.[a]).toBe('board');
     expect(toolMap?.[bSpace.id]).toBe('board');
+  });
+
+  it('creates preset-backed spaces with seeded content and selects the first board', async () => {
+    const store = makeStore();
+    await store.getState().hydrate();
+
+    const blank = await store.getState().createSpace({ name: 'Blank' });
+    expect(store.getState().activeSpaceId).toBe(blank.id);
+    expect(store.getState().boards).toEqual([]);
+    expect(store.getState().columns).toEqual([]);
+    expect(store.getState().docs).toEqual([]);
+    expect(store.getState().activeBoardId).toBeNull();
+
+    const project = await store.getState().createSpace({
+      name: 'Project',
+      preset: 'project-tracker',
+    });
+    const state = store.getState();
+    expect(state.activeSpaceId).toBe(project.id);
+    expect(state.boards.map((board) => board.name)).toEqual(['Roadmap']);
+    expect(state.activeBoardId).toBe(state.boards[0].id);
+    expect(state.columns.map((column) => column.title)).toEqual([
+      'Backlog',
+      'Next',
+      'In progress',
+      'Done',
+    ]);
+    expect(state.docs.map((doc) => doc.title)).toEqual(['Project brief', 'Meeting notes']);
+    expect(state.activePageId).toBe(state.docs.find((doc) => doc.collection === 'page')?.id);
+
+    const study = await store.getState().createSpace({ name: 'Study', preset: 'study' });
+    expect(store.getState().activeSpaceId).toBe(study.id);
+    expect(store.getState().timerCfg).toMatchObject({
+      focusMin: 50,
+      shortBreakMin: 10,
+      longBreakMin: 20,
+      roundsBeforeLong: 3,
+    });
+    expect(store.getState().backupState.changesSinceExport).toBe(3);
   });
 
   it('tracks backup changes and resets after export state reload', async () => {

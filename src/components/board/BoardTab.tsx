@@ -615,7 +615,8 @@ export default function BoardTab() {
       <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center" data-testid="board-empty">
         <p className="font-serif text-xl">No boards yet</p>
         <p className="max-w-sm text-sm text-muted-foreground">
-          Boards hold your ordered columns and cards. Create your first board to get started.
+          A board is a kanban view of your work. Create a board, add columns for stages like Todo
+          and Done, then move cards through them.
         </p>
         <Button type="button" data-testid="create-first-board" onClick={openCreateBoard}>
           <Plus className="size-4" /> Create board

@@ -7,6 +7,7 @@ import {
   LAST_PAGE_KEY,
   LAST_SPACE_KEY,
   LAST_TOOL_KEY,
+  ORIENTATION_HINT_DISMISSED_KEY,
   PERSISTENCE_REQUESTED_KEY,
   type Accent,
   type Board,
@@ -28,6 +29,7 @@ import {
   type BackupState,
 } from '@/app/domain/backup';
 import { requestPersistentStorage } from '@/app/domain/persistence';
+import type { SpacePresetId } from '@/app/domain/presets';
 import { parseTool, type AppRoute } from '@/app/router';
 import {
   createTimerRun,
@@ -67,6 +69,7 @@ export interface WorkspaceState {
   timerNotice: TimerCompletionNotice | null;
   backupState: BackupState;
   persistenceRequested: boolean;
+  orientationHintDismissed: boolean;
 
   hydrate: () => Promise<void>;
   reloadActiveSpace: () => Promise<void>;
@@ -82,7 +85,12 @@ export interface WorkspaceState {
   openBoard: (boardId: string) => Promise<void>;
   openPage: (pageId: string) => Promise<void>;
 
-  createSpace: (input: { name: string; description?: string; accent?: Accent }) => Promise<Space>;
+  createSpace: (input: {
+    name: string;
+    description?: string;
+    accent?: Accent;
+    preset?: SpacePresetId;
+  }) => Promise<Space>;
   updateSpace: (id: string, patch: { name?: string; description?: string; accent?: Accent }) => Promise<void>;
   deleteSpace: (id: string) => Promise<void>;
 
@@ -133,6 +141,7 @@ export interface WorkspaceState {
   dismissTimerNotice: () => void;
   dismissBackupReminder: () => Promise<void>;
   reloadBackupState: () => Promise<void>;
+  dismissOrientationHint: () => Promise<void>;
 }
 
 async function readMap(repo: Repositories, key: string): Promise<Record<string, string>> {
@@ -246,6 +255,7 @@ export function createWorkspaceStore(repo: Repositories, options: WorkspaceStore
       timerNotice: null,
       backupState: normalizeBackupState(undefined),
       persistenceRequested: false,
+      orientationHintDismissed: false,
 
       hydrate: async () => {
         let spaces = await repo.listSpaces();
@@ -260,7 +270,20 @@ export function createWorkspaceStore(repo: Repositories, options: WorkspaceStore
         await repo.setMeta(LAST_SPACE_KEY, active.id);
         const backupState = normalizeBackupState(await repo.getMeta(BACKUP_STATE_KEY));
         const persistenceRequested = Boolean(await repo.getMeta(PERSISTENCE_REQUESTED_KEY));
-        set({ backupState, persistenceRequested });
+        const storedDismissed = Boolean(await repo.getMeta(ORIENTATION_HINT_DISMISSED_KEY));
+        const current = get();
+        const hasWorkspaceData =
+          spaces.length > 1 ||
+          current.boards.length > 0 ||
+          current.docs.length > 0 ||
+          current.timerLogs.length > 0 ||
+          current.timerRun !== null;
+        let orientationHintDismissed = storedDismissed;
+        if (!storedDismissed && hasWorkspaceData) {
+          orientationHintDismissed = true;
+          await repo.setMeta(ORIENTATION_HINT_DISMISSED_KEY, true);
+        }
+        set({ backupState, persistenceRequested, orientationHintDismissed });
         // Reconcile a missed deadline before the UI starts ticking, so boot completion is
         // always classified as "while away" rather than racing the live timer watcher.
         await get().reconcileTimer(true);
@@ -682,6 +705,11 @@ export function createWorkspaceStore(repo: Repositories, options: WorkspaceStore
       reloadBackupState: async () => {
         const backupState = normalizeBackupState(await repo.getMeta(BACKUP_STATE_KEY));
         set({ backupState });
+      },
+
+      dismissOrientationHint: async () => {
+        await repo.setMeta(ORIENTATION_HINT_DISMISSED_KEY, true);
+        set({ orientationHintDismissed: true });
       },
     };
   });

@@ -116,7 +116,7 @@ export default function NotesTab() {
           {visibleNotes.length === 0 ? (
             <p className="px-2 py-3 text-xs text-muted-foreground">
               {notes.length === 0
-                ? 'No notes yet. Capture a quick note.'
+                ? 'No notes yet. Notes are quick captures you can search, tag, and pin.'
                 : 'No notes match the current filter.'}
             </p>
           ) : (
@@ -194,8 +194,8 @@ export default function NotesTab() {
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
             <p className="font-serif text-lg">No note selected</p>
-            <p className="text-sm text-muted-foreground">
-              Capture a thought with a new note.
+            <p className="max-w-sm text-sm text-muted-foreground">
+              Choose a note on the left or create a new one to capture a quick thought.
             </p>
             <Button type="button" onClick={() => void createNote()}>
               <FilePlus2 className="size-4" /> New note

@@ -24,8 +24,8 @@ export default defineConfig({
         short_name: 'ferik-workspace',
         description:
           'Offline-first personal workspace with kanban boards, pages, notes, and a Pomodoro timer.',
-        theme_color: '#f7f5f0',
-        background_color: '#f7f5f0',
+        theme_color: '#ffffff',
+        background_color: '#ffffff',
         display: 'standalone',
         start_url: baseScope,
         scope: baseScope,
