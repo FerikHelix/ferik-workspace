@@ -1,0 +1,190 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import './tokens.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-space: var(--space-accent);
+  --color-space-soft: var(--space-accent-soft);
+  --color-space-contrast: var(--space-accent-contrast);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-border-strong: var(--border-strong);
+
+  --font-sans: var(--font-ui);
+  --font-serif: var(--font-display);
+  --font-mono: var(--font-code);
+
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 6px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  ::selection {
+    background: var(--space-accent-soft);
+    color: var(--foreground);
+  }
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+
+/* TipTap document editor */
+.tiptap-shell {
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  padding: 0.9rem 1rem;
+}
+.tiptap {
+  min-height: 16rem;
+  line-height: 1.65;
+  font-size: 0.925rem;
+}
+.tiptap:focus {
+  outline: none;
+}
+.tiptap > * + * {
+  margin-top: 0.65em;
+}
+.tiptap h1 {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.tiptap h2 {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  line-height: 1.2;
+}
+.tiptap h3 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+.tiptap ul,
+.tiptap ol {
+  padding-left: 1.4rem;
+}
+.tiptap ul {
+  list-style: disc;
+}
+.tiptap ol {
+  list-style: decimal;
+}
+.tiptap ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0;
+}
+.tiptap ul[data-type='taskList'] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.tiptap ul[data-type='taskList'] li > label {
+  margin-top: 0.2rem;
+}
+.tiptap blockquote {
+  border-left: 2px solid var(--space-accent);
+  padding-left: 0.85rem;
+  color: var(--muted-foreground);
+}
+.tiptap code {
+  border-radius: 3px;
+  background: var(--secondary);
+  padding: 0.1rem 0.3rem;
+  font-family: var(--font-code);
+  font-size: 0.85em;
+}
+.tiptap pre {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  padding: 0.75rem 0.9rem;
+  font-family: var(--font-code);
+  font-size: 0.82rem;
+}
+.tiptap pre code {
+  background: transparent;
+  padding: 0;
+}
+.tiptap table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.tiptap th,
+.tiptap td {
+  border: 1px solid var(--border);
+  padding: 0.35rem 0.5rem;
+  vertical-align: top;
+}
+.tiptap th {
+  background: var(--secondary);
+  font-weight: 600;
+  text-align: left;
+}
+.tiptap a {
+  color: var(--space-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.tiptap p.is-editor-empty:first-child::before {
+  content: 'Write something…';
+  color: var(--muted-foreground);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

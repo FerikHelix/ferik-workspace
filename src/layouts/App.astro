@@ -1,0 +1,31 @@
+---
+import '@/styles/globals.css';
+import { withBase } from '@/lib/base-path.mjs';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'ferik-workspace',
+  description = 'Offline-first personal workspace with kanban boards, pages, notes, and a Pomodoro timer.',
+} = Astro.props;
+const favicon = withBase(import.meta.env.BASE_URL, 'favicon.svg');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f7f5f0" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+    <title>{title}</title>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

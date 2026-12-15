@@ -1,0 +1,10 @@
+---
+import App from '@/app/App';
+import AppLayout from '@/layouts/App.astro';
+---
+
+<AppLayout>
+  <div id="root">
+    <App client:only="react" />
+  </div>
+</AppLayout>
