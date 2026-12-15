@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: Typecheck
+        run: bun run typecheck
+      - name: Unit and component tests
+        run: bun run test
+      - name: Production build
+        env:
+          SITE_URL: https://example.github.io
+          BASE_PATH: /repo-preview/
+        run: bun run build
+      - name: Install Playwright browser
+        run: bunx playwright install --with-deps chromium
+      - name: End-to-end tests
+        env:
+          TEST_BASE_PATH: /repo-preview/
+        run: bun run test:e2e
