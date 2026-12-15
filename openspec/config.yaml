@@ -1,32 +1,42 @@
 schema: spec-driven
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+# Project context (injected into every OpenSpec artifact).
+context: |
+  Static, offline-first personal workspace. Astro 7 static site with React 19
+  islands and TypeScript (strict; `@/*` maps to `src/*`). Bun is the package
+  manager and script runner.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+  - UI: Tailwind CSS v4, shadcn/ui (new-york style, CSS variables in
+    `src/styles/globals.css`), Radix primitives, lucide icons, and design tokens
+    in `src/styles/tokens.css`.
+  - Data/state: Dexie + IndexedDB, Zustand stores, and Zod schemas. Keep domain
+    logic in `src/app/domain`, persistence and import/export in `src/app/db` and
+    `src/app/io`.
+  - Conventions: 2-space indent, LF, UTF-8, single quotes, semicolons; co-locate
+    tests under `tests/unit`, `tests/component`, and `tests/e2e`. Reuse existing
+    repository, store, and shadcn/ui patterns.
+  - Test commands: `bun install`; `bunx playwright install chromium` (once);
+    `bun run typecheck`; `bun run test` (Vitest unit/component); `bun run build`;
+    `bun run test:e2e` (Playwright Chromium against the built preview).
+  - Constraints: no backend, accounts, analytics, or server APIs beyond static
+    asset hosting. Data is device-local in IndexedDB. The app must work offline
+    and on GitHub Pages subpaths; routing is hash-based and `SITE_URL`/`BASE_PATH`
+    configure deployment.
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+# Per-artifact rules (additive to the spec-driven schema). Keep each list to
+# five lines or fewer.
+rules:
+  proposal:
+    - "Include the problem, scope in/out, measurable success criteria, and assumptions stated explicitly; ask at most 5 clarifying questions."
+    - "State the risk tier (S, M, or L) selected per AGENTS.md before writing the remaining artifacts."
+  specs:
+    - "Requirements use SHALL or MUST; use Given/When/Then scenarios only for important behavior."
+    - "Express changes as delta sections: ADDED, MODIFIED, REMOVED."
+  design:
+    - "Create this artifact only when architecture, API, data, or security changes."
+    - "Include an ADR-lite table with columns decision | rejected alternative | reason."
+    - "Write a separate ADR only for hard-to-reverse decisions."
+  tasks:
+    - "Format each task as `- [ ] T1.2 Task title` with indented `- depends: T1.1`, `- files: path/glob`, and `- verify: test command + expected result` lines."
+    - "depends lists prerequisite task IDs; files lists the path or glob the task may touch."
+    - "verify states the test command and the expected result."
